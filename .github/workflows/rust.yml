@@ -3,9 +3,27 @@ name: Rust
 
 on:
   push:
-    branches: [main]
+    branches:
+    - main
+    paths:
+    - Cargo.toml
+    - Cargo.lock
+    - src/**
+    - tests/**
+    - .config/nextest.toml
+    - .github/workflows/ci.yaml
+    - .github/ci-tools.toml
   pull_request:
-    branches: [main]
+    branches:
+    - main
+    paths:
+    - Cargo.toml
+    - Cargo.lock
+    - src/**
+    - tests/**
+    - .config/nextest.toml
+    - .github/workflows/ci.yaml
+    - .github/ci-tools.toml
 
 env:
   CARGO_TERM_COLOR: always
