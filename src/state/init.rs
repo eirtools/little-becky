@@ -3,6 +3,7 @@ use crate::state::StateInitializeError;
 use crate::time_utils;
 use std::fs::create_dir_all;
 use std::path::{Path, PathBuf, absolute};
+use std::time::SystemTime;
 
 use super::{SourceInfo, State};
 
@@ -51,7 +52,7 @@ where
 {
     let source_info: SourceInfo = SourceInfo::try_from(source)?;
     let state = scan_existing_backups(destination, source, &source_info)?;
-    if state.last_time() > 0 {
+    if state.last_time().is_some() {
         log::info!("Initial known state for {source:?}: {state}");
     }
 
@@ -155,7 +156,7 @@ fn scan_existing_backups(
     source_info: &SourceInfo,
 ) -> Result<State, StateInitializeError> {
     let mut number: u64 = 0;
-    let mut last_time: u128 = 0;
+    let mut last_time: Option<SystemTime> = None;
 
     let prefix_with_underscore = {
         let mut prefix = source_info.prefix.clone();
@@ -241,8 +242,15 @@ fn scan_existing_backups(
         if value_num >= number {
             number = value_num;
         }
-        if last_time_fs > last_time {
-            last_time = last_time_fs;
+
+        if let Some(last_time_inner) = last_time
+            && last_time_inner <= last_time_fs
+        {
+            last_time = Some(last_time_fs);
+        }
+
+        if last_time.is_none() {
+            last_time = Some(last_time_fs);
         }
     }
 

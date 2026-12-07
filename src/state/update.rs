@@ -1,12 +1,12 @@
 use std::path::Path;
-use std::time::Instant;
+use std::time::{Instant, SystemTime};
 
 use super::{SourceInfo, StateUpdate};
 
 /// Update state for specific path using `update_fn`.
 pub fn update_state<F>(path: &Path, update_fn: F)
 where
-    F: Fn(&Path, &SourceInfo, u64, u128) -> StateUpdate,
+    F: Fn(&Path, &SourceInfo, u64, Option<SystemTime>) -> StateUpdate,
 {
     let current_state = super::STATE.pin();
 

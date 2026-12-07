@@ -1,7 +1,7 @@
 [package]
 name = "little-becky"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 license = "MIT"
 readme = ".cargo/README.md"
 description = "Simple backup with copy-on-change model."
@@ -15,12 +15,16 @@ clap = { version = "4.6.10", features = ["derive"] }
 
 notify = { version = "9.0.0" }
 notify-debouncer-full = { version = "0.8.0" }
-enum-display = { version = "0.2.1" }
 papaya = { version = "0.2.5" }
 log = { version = "0.4.35" }
 simplelog = { version = "0.12.2" }
 
-chrono = { version = "0.4.45" }
+time = { version = "0.3.55", default-features = false, features = [
+  "std",
+  "formatting",
+  "local-offset",
+  "macros",
+] }
 
 [features]
 non-existing-option = []

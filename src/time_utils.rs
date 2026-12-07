@@ -1,26 +1,21 @@
 use std::io::Error;
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::SystemTime;
 
-use chrono::{DateTime, Local};
+use time::format_description::well_known::Rfc3339;
+
+const DEFAULT_TIMESTAMP: &str = "1970-01-01T00:00:00Z";
 
 /// Filesystem time in nanoseconds.
-pub fn fs_time(file: &Path) -> Result<u128, Error> {
-    Ok(as_nanos(file.metadata()?.modified()?))
+pub fn fs_time(file: &Path) -> Result<SystemTime, Error> {
+    Ok(file.metadata()?.modified()?)
 }
 
-/// Utility function to convert time into nanoseconds.
-fn as_nanos(time: SystemTime) -> u128 {
-    time.duration_since(UNIX_EPOCH)
-        .map_or(0, |dur| dur.as_nanos())
-}
-
-/// Format given time to human-readable string in system local timezone.
-pub fn format_time(time: u128) -> String {
-    if time > i64::MAX as u128 {
-        time.to_string()
-    } else {
-        let date = DateTime::from_timestamp_nanos(time as i64).with_timezone(&Local);
-        date.to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
-    }
+pub fn systemtime_to_rfc3339(timestamp: Option<SystemTime>) -> String {
+    timestamp
+        .map(time::OffsetDateTime::from)
+        .map(|time| time.format(&Rfc3339))
+        .transpose()
+        .unwrap_or(None)
+        .unwrap_or_else(|| DEFAULT_TIMESTAMP.to_owned())
 }

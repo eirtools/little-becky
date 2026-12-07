@@ -54,13 +54,13 @@ fn create_debouncers(
     debouncers.extend({
         file_paths
             .into_iter()
-            .map(move |path| create_debouncer(&path, fs_timeout, event_handler))
+            .map(move |path| create_debouncer(path, fs_timeout, event_handler))
     });
 
     debouncers.extend({
         folder_paths
             .into_iter()
-            .map(move |path| create_debouncer(&path, fs_timeout, event_handler))
+            .map(move |path| create_debouncer(path, fs_timeout, event_handler))
     });
 
     debouncers
@@ -68,7 +68,7 @@ fn create_debouncers(
 
 /// Create debouncer.
 fn create_debouncer<F>(
-    path: &PathBuf,
+    path: PathBuf,
     fs_timeout: u64,
     event_handler: F,
 ) -> Result<impl Sized, DebouncerInitError>
@@ -83,7 +83,7 @@ where
             }
         };
 
-    match debouncer.watch(path, notify::RecursiveMode::NonRecursive) {
+    match debouncer.watch(&path, notify::RecursiveMode::NonRecursive) {
         Ok(()) => {}
         Err(error) => {
             return Err(DebouncerInitError::Init(path.clone(), error));
@@ -92,6 +92,7 @@ where
 
     Ok(debouncer)
 }
+
 /// Build watch folder watch maps and return unique known parent folders for files.
 fn build_watch_maps<'a, I>(sources: I) -> StdHashSet<PathBuf>
 where

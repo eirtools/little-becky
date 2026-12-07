@@ -31,8 +31,6 @@ wildcards = "deny"
 allow-wildcard-paths = true
 workspace-default-features = "allow"
 skip = [
-  { name = "syn", version = "2" },
-  { name = "syn", version = "3" },
   { name = "windows-sys", version = "0.60" },
   { name = "windows-sys", version = "0.61" },
   { name = "windows-link", version = "0.2" },
@@ -43,8 +41,3 @@ skip = [
 [sources]
 unknown-git = "deny"
 unknown-registry = "deny"
-
-[advisories]
-ignore = [
-  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, replacement is pending" },
-]
