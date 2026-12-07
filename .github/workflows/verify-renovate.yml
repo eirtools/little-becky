@@ -1,0 +1,42 @@
+---
+name: Renovate check
+
+on:
+  workflow_dispatch:
+
+  push:
+    branches:
+    - main
+    paths:
+    - .github/renovate.json
+    - .github/workflows/verify-renovate.yml
+  pull_request:
+    types: [assigned, opened, synchronize, reopened]
+    paths:
+    - .github/renovate.json
+    - .github/workflows/verify-renovate.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  COLOR: yes
+  FORCE_COLOR: 1
+  CARGO_TERM_COLOR: always
+  CARGO_TERM_PROGRESS_WHEN: never
+  CARGO_INCREMENTAL: 0
+  RUST_BACKTRACE: 1
+  CARGO_NET_RETRY: 10
+  BINSTALL_DISABLE_TELEMETRY: true
+  PREK_USE_CARGO_BINSTALL: true
+
+permissions: {}
+jobs:
+  verify-renovate:
+    name: Official check
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@v7
+    - run: npx --package renovate -c 'renovate-config-validator'

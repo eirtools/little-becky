@@ -1,0 +1,50 @@
+# https://embarkstudios.github.io/cargo-deny
+
+[graph]
+all-features = true
+
+[output]
+feature-depth = 1
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "Unicode-3.0",
+  "ISC",
+  "CC0-1.0",
+  "BSL-1.0",
+  # "EUPL-1.2",
+  # "Apache-2.0 WITH LLVM-exception",
+]
+confidence-threshold = 0.8
+unused-allowed-license = "deny"
+
+[licenses.private]
+ignore = false
+
+[bans]
+external-default-features = "allow"
+highlight = "all"
+multiple-versions = "deny"
+wildcards = "deny"
+allow-wildcard-paths = true
+workspace-default-features = "allow"
+skip = [
+  { name = "syn", version = "2" },
+  { name = "syn", version = "3" },
+  { name = "windows-sys", version = "0.60" },
+  { name = "windows-sys", version = "0.61" },
+  { name = "windows-link", version = "0.2" },
+  { name = "windows-link", version = "0.101" },
+
+]
+
+[sources]
+unknown-git = "deny"
+unknown-registry = "deny"
+
+[advisories]
+ignore = [
+  { id = "RUSTSEC-2026-0543", reason = "chrono is unmaintained, replacement is pending" },
+]
