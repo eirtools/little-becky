@@ -1,6 +1,7 @@
 use std::fs::copy;
 use std::io::Result as IoResult;
 use std::path::{Path, PathBuf, absolute};
+use std::time::SystemTime;
 
 use crate::args::Location;
 use crate::state::{SourceInfo, StateUpdate, update_state};
@@ -73,9 +74,9 @@ fn try_copy_path(
     source_path: &PathBuf,
     source_info: &SourceInfo,
     file_id: u64,
-    last_time: u128,
+    last_time: Option<SystemTime>,
 ) -> IoResult<StateUpdate> {
-    let next_id = if file_id == 0 && last_time == 0 {
+    let next_id = if file_id == 0 && last_time.is_none() {
         file_id
     } else {
         file_id + 1
@@ -84,7 +85,9 @@ fn try_copy_path(
     let file_last_modified = time_utils::fs_time(source_path)?;
 
     // Skip old copy
-    if file_last_modified <= last_time {
+    if let Some(last_time_inner) = last_time
+        && file_last_modified <= last_time_inner
+    {
         return Ok(StateUpdate::silent_error());
     }
 

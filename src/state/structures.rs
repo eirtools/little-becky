@@ -1,6 +1,7 @@
 use core::fmt::{Display, Formatter, Result as FmtResult};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use crate::time_utils;
 
@@ -15,10 +16,16 @@ pub struct SourceInfo {
     pub extension: Option<OsString>,
 }
 
+/// Update request.
 #[derive(Debug, Clone, Copy)]
 pub struct StateUpdate {
+    /// File internal ID to update.
     file_id: u64,
-    last_time: u128,
+
+    /// Current last modification time of the last backed up file.
+    last_time: Option<SystemTime>,
+
+    /// Update is forced.
     force_update: bool,
 }
 
@@ -32,9 +39,10 @@ pub(super) struct State {
     /// Current backup file number.
     file_id: u64,
 
-    /// Current last modification time of the last backed up file. `0` if not yet
-    /// backed up.
-    last_time: u128,
+    /// Current last modification time of the last backed up file.
+    ///
+    /// `0` if not yet backed up.
+    last_time: Option<SystemTime>,
 }
 
 impl TryFrom<&Path> for SourceInfo {
@@ -60,7 +68,7 @@ impl State {
         destination: PathBuf,
         source_info: SourceInfo,
         number: u64,
-        last_time: u128,
+        last_time: Option<SystemTime>,
     ) -> Self {
         Self {
             destination,
@@ -70,14 +78,14 @@ impl State {
         }
     }
 
-    pub(super) const fn last_time(&self) -> u128 {
+    pub(super) const fn last_time(&self) -> Option<SystemTime> {
         self.last_time
     }
 
     /// Update state inside acquired lock using `update_fn`.
     pub(super) fn update<F>(&mut self, update_fn: F)
     where
-        F: Fn(&Path, &SourceInfo, u64, u128) -> StateUpdate,
+        F: Fn(&Path, &SourceInfo, u64, Option<SystemTime>) -> StateUpdate,
     {
         let StateUpdate {
             file_id,
@@ -90,7 +98,7 @@ impl State {
             self.last_time,
         );
 
-        if file_id == 0 && last_time == 0 {
+        if file_id == 0 && last_time.is_none() {
             return;
         }
 
@@ -103,8 +111,9 @@ impl State {
 
         if zero_file_id || normal_operation {
             log::trace!(
-                "Update {:?} with new state ({file_id:x}, {last_time})",
-                self.source_info.prefix
+                "Update {:?} with new state ({file_id:x}, {})",
+                self.source_info.prefix,
+                time_utils::systemtime_to_rfc3339(self.last_time)
             );
             self.file_id = file_id;
             self.last_time = last_time;
@@ -117,14 +126,14 @@ impl Display for State {
         let Self {
             file_id, last_time, ..
         } = self;
-        if last_time == &0 {
-            write!(f, "Empty state ({file_id:x})")
-        } else {
+        if last_time.is_some() {
             write!(
                 f,
                 "Number: {file_id:x}, Last time: {}",
-                time_utils::format_time(self.last_time)
+                time_utils::systemtime_to_rfc3339(self.last_time)
             )
+        } else {
+            write!(f, "Empty state ({file_id:x})")
         }?;
 
         Ok(())
@@ -133,15 +142,14 @@ impl Display for State {
 
 impl StateUpdate {
     pub const fn has_update(&self) -> bool {
-        self.last_time != 0
+        self.last_time.is_some()
     }
 
     /// Normal update.
-    pub fn backup(file_id: u64, last_time: u128) -> Self {
-        assert_ne!(last_time, 0, "Last modified time must not be 0");
+    pub fn backup(file_id: u64, last_time: SystemTime) -> Self {
         Self {
             file_id,
-            last_time,
+            last_time: Some(last_time),
             force_update: false,
         }
     }
@@ -151,7 +159,7 @@ impl StateUpdate {
         assert_ne!(file_id, 0, "File id must not be 0");
         Self {
             file_id,
-            last_time: 0,
+            last_time: None,
             force_update: true,
         }
     }
@@ -162,7 +170,7 @@ impl StateUpdate {
     pub(crate) const fn silent_error() -> Self {
         Self {
             file_id: 0,
-            last_time: 0,
+            last_time: None,
             force_update: false,
         }
     }
