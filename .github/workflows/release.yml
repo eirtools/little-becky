@@ -81,7 +81,7 @@ jobs:
     - name: Cache Cargo
       uses: ./.github/actions/cache
     - name: Build
-      uses: taiki-e/upload-rust-binary-action@v1.30.2
+      uses: taiki-e/upload-rust-binary-action@v1.31.0
       with:
         bin: ${{ env.PUBLISH_PACKAGE_NAME }}
         target: ${{ matrix.target }}
